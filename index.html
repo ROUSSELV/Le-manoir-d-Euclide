@@ -812,7 +812,9 @@ try{const t=ls.get(PK);if(t)P=JSON.parse(t)}catch(e){}
 {const old=ls.get(KEY);if(old&&!P.list.length){try{const o=JSON.parse(old),id='p'+Date.now();P.list.push({id,name:o.name||'Équipe 1',classe:''});ls.set(KEY+':'+id,old);ls.del(KEY)}catch(e){}}}
 const savP=()=>ls.set(PK,JSON.stringify(P));
 const stOf=id=>{try{return Object.assign(blank(),JSON.parse(ls.get(KEY+':'+id)||'{}'))}catch(e){return blank()}};
-const save=()=>{if(P.cur)ls.set(KEY+':'+P.cur,JSON.stringify(S))};
+// à la maison, chaque élève a son propre parcours (clé « maison~prénom|nom »)
+const slot=()=>P.cur==='maison'?'maison~'+(P.hm||''):P.cur;
+const save=()=>{if(P.cur&&(P.cur!=='maison'||P.hm))ls.set(KEY+':'+slot(),JSON.stringify(S))};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RS=id=>S.rooms[id]||(S.rooms[id]={parts:{},done:false});
 
@@ -831,7 +833,7 @@ function drawXP(){const pc=P.cur?progPct():0;let i=0;while(i+1<RANKS.length&&pc>
   $('#rank').textContent=RANKS[i][1];
   $('#xpv').innerHTML='Progression : <b>'+pc+' %</b> · 💰 '+xpAvail()+' XP';
   $('#xpbar').style.width=pc+'%';
-  const pr=P.list.find(x=>x.id===P.cur);$('#who').textContent=P.cur==='maison'?'🏠 '+(S.me?fullName(S.me)+' · ':'')+'à la maison':pr?'Équipe : '+pr.name+(pr.classe?' ('+pr.classe+')':'')+(MAISON()?' · à la maison':' · en classe'):'';$('#unlockBtn').style.display=MAISON()?'':'none';$('#allBtn').textContent=S.allOpen?'🔓 Tout est ouvert':'🔓 Tout ouvrir';$('#teamBtn').style.display=(pr||P.cur==='maison')?'':'none';$('#teamBtn').textContent=P.cur==='maison'?'Modifier mon nom':'Changer d\'équipe';$('#modeBtn').textContent=(MAISON()?'🏠':'🏫')+' Mode de travail';$('#statBtn').style.display=pr?'':'none'}
+  const pr=P.list.find(x=>x.id===P.cur);$('#who').textContent=P.cur==='maison'?'🏠 '+(S.me?fullName(S.me)+' · ':'')+'à la maison':pr?'Équipe : '+pr.name+(pr.classe?' ('+pr.classe+')':'')+(MAISON()?' · à la maison':' · en classe'):'';$('#unlockBtn').style.display=MAISON()?'':'none';$('#teamBtn').textContent=P.cur==='maison'?'Changer d\'élève':'Changer d\'équipe';$('#allBtn').textContent=S.allOpen?'🔓 Tout est ouvert':'🔓 Tout ouvrir';$('#teamBtn').style.display=(pr||P.cur==='maison')?'':'none';$('#teamBtn').textContent=P.cur==='maison'?'Changer d\'élève':'Changer d\'équipe';$('#modeBtn').textContent=(MAISON()?'🏠':'🏫')+' Mode de travail';$('#statBtn').style.display=pr?'':'none'}
 
 /* ---------- l'enquête ---------- */
 const SUSPECTS=[['Comtesse Modula',87],['Baron Divisor',136],['Docteur Quotient',108],['Madame Reste',96],['Professeur Facteur',144],['Lady Multiplia',125]];
@@ -2236,9 +2238,12 @@ function askMe(then){mustChoose=true;const m=S.me||{p:'',n:''};
   <div class="row-b"><button class="btn" id="mg">Valider</button></div><p class="hint" id="me"></p>`);
   const go=()=>{const pr=$('#mp').value.trim(),nm=$('#mn').value.trim(),cl=$('#mc').value;if(!pr||!nm){$('#me').textContent='Écris ton prénom et ton nom.';return}
     if(!cl){$('#me').textContent='Choisis ta classe.';return}
+    const k=pkey(pr,nm);if(k!==P.hm){save();P.hm=k;savP();S=stOf('maison~'+k);S.name='Maison'}
     S.me={p:pr,n:nm,cl:cl};save();mustChoose=false;$('#dlg').classList.remove('on');drawAll();if(then)then()};
   $('#mg').onclick=go;$('#mn').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#mp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#mn').focus()});$('#mp').focus()}
-function useHome(){P.cur='maison';savP();S=stOf('maison');S.name='Maison';const fresh=!S.welcomed;save();mustChoose=false;
+function useHome(){P.cur='maison';
+  if(!P.hm){const old=stOf('maison');if(old.me&&old.me.p){P.hm=pkey(old.me.p,old.me.n);ls.set(KEY+':maison~'+P.hm,JSON.stringify(old));ls.del(KEY+':maison')}}
+  savP();S=P.hm?stOf('maison~'+P.hm):blank();S.name='Maison';const fresh=!S.welcomed;save();mustChoose=false;
   if(!S.me||!S.me.cl){$('#ov').classList.remove('on');document.body.style.overflow='';drawAll();askMe(()=>useHome());return}
   $('#dlg').classList.remove('on');$('#ov').classList.remove('on');document.body.style.overflow='';drawAll();
   if(fresh){S.welcomed=true;save()}
