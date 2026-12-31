@@ -1353,7 +1353,7 @@ const LIVE_URL_DEF='https://script.google.com/macros/s/AKfycbyInT5pO6uDq1avbHahF
 const liveURL=()=>{try{return localStorage.getItem('manoir_live')||LIVE_URL_DEF}catch(e){return LIVE_URL_DEF}};
 const ini=m=>(((m.p||'').trim()[0]||'')+((m.n||'').trim()[0]||'')).toUpperCase();
 const elv=m=>({p:(m.p||'').trim(),n:(m.n||'').trim(),k:pkey(m.p,m.n)});
-function liveWho(){if(S.me)return {id:'M-'+enc(hsh('m|'+pkey(S.me.p,S.me.n)),6),classe:'',nom:fullName(S.me),mode:'maison',eleves:[elv(S.me)]};
+function liveWho(){if(S.me)return {id:'M-'+enc(hsh('m|'+pkey(S.me.p,S.me.n)),6),classe:S.me.cl||'',nom:fullName(S.me),mode:'maison',eleves:[elv(S.me)]};
   const t=P.list.find(x=>x.id===P.cur);if(!t)return null;const mem=t.mem||[];return {id:t.id,classe:t.classe||'',nom:mem.map(fullName).join(' / ')||t.name||'?',mode:MAISON()?'maison':'classe',eleves:mem.map(elv)}}
 let LQ=[];try{LQ=JSON.parse(localStorage.getItem('manoir_liveq')||'[]')}catch(e){LQ=[]}
 const saveLQ=()=>{try{localStorage.setItem('manoir_liveq',JSON.stringify(LQ.slice(-500)))}catch(e){}};
@@ -1364,6 +1364,8 @@ function liveFlush(){const u=liveURL();if(!u||!LQ.length||LBUSY)return;const bat
 function liveSend(piece,partie,type){if(!liveURL()||PROF)return;const w=liveWho();if(!w)return;
   const ex={};if(partie){const c=S.me&&P.cur==='maison'?homeCnt(piece,partie):partCounts(piece,partie);ex.g=c.g;ex.e=c.e;ex.tm=((S.stats||{}).pt||{})[piece+'|'+partie]||0;
     const b=(S.byCode||{})[piece+'|'+partie];ex.code=type==='code'?(b&&b.prof?'Enseignant':'Élève'):'';if(type==='code'&&b&&b.rates)ex.rates=b.rates.map(x=>({n:x.n,g:x.g,e:x.e,prof:!!x.prof}))}
+  try{if(type==='partie'){if(MAISON()&&S.me)ex.codes=[{k:pkey(S.me.p,S.me.n),c:pretty(codeOf(piece,partie)),lieu:'maison'}];
+    else if(!MAISON())ex.codes=teamMem().map(m=>({k:pkey(m.p,m.n),c:pretty(clsCode(piece,partie,pkey(m.p,m.n))),lieu:'classe'}))}}catch(e){}
   try{ex.xp=S.xp;ex.salles=roomsDone(S);ex.badges=badgesOf(S);ex.btot=badgeTotal();ex.solved=!!S.solved;const T=sumStats(S);ex.ta=T.a;ex.to=T.o;ex.tt=(S.stats||{}).t||0;
     ex.af=MATHS.filter(m=>S.arch&&S.arch[m.id]&&S.arch[m.id].found).length;ex.ap=MATHS.filter(m=>S.arch&&S.arch[m.id]&&S.arch[m.id].placed).length}catch(e){}
   LQ.push(Object.assign({t:Date.now()},w,{piece,partie,type},ex));saveLQ();liveFlush()}
@@ -2205,16 +2207,20 @@ function modeDialog(){mustChoose=true;P.cur=null;savP();
   dlg(`<h2>Bienvenue au manoir !</h2><p class="lead">Où travailles-tu aujourd'hui ?</p><div class="mode big"><button data-mode="classe">🏫 Travail en classe</button><button data-mode="maison">🏠 Travail à la maison</button></div><p style="text-align:right;margin:10px 0 0"><button class="tbtn" id="tch2" style="color:var(--soft);border-color:#c9a97c">Mode enseignant</button></p>`);
   $('#dlgIn').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;savP();chooser()});
   $('#tch2').onclick=()=>$('#profBtn').onclick()}
+const CLASSES=['5 AZUR','5 CORAIL','5 INDIGO','5 IVOIRE'];
+const clsSel=(id,v)=>`<select id="${id}" style="font-size:18px;padding:8px;border-radius:10px;border:2px solid #b99a72;background:#fffaf0;color:var(--ink);min-height:44px;width:100%;max-width:320px"><option value="">— Choisis ta classe —</option>${CLASSES.map(c=>`<option ${c===v?'selected':''}>${c}</option>`).join('')}</select>`;
 function askMe(then){mustChoose=true;const m=S.me||{p:'',n:''};
   dlg(`<h2>🏠 Qui travaille à la maison ?</h2><p class="lead">Écris ton prénom et ton nom.<br>Ils servent à fabriquer <b>tes codes personnels</b>.<br>Écris-les <b>exactement comme sur la tablette de la classe</b>.</p>
   <label for="mp"><b>Prénom</b></label><input type="text" id="mp" maxlength="25" autocomplete="off" value="${esc(m.p)}">
   <label for="mn"><b>Nom</b></label><input type="text" id="mn" maxlength="25" autocomplete="off" value="${esc(m.n)}">
+  <label for="mc"><b>Classe</b></label>${clsSel('mc',m.cl||'')}
   <div class="row-b"><button class="btn" id="mg">Valider</button></div><p class="hint" id="me"></p>`);
-  const go=()=>{const pr=$('#mp').value.trim(),nm=$('#mn').value.trim();if(!pr||!nm){$('#me').textContent='Écris ton prénom et ton nom.';return}
-    S.me={p:pr,n:nm};save();mustChoose=false;$('#dlg').classList.remove('on');drawAll();if(then)then()};
+  const go=()=>{const pr=$('#mp').value.trim(),nm=$('#mn').value.trim(),cl=$('#mc').value;if(!pr||!nm){$('#me').textContent='Écris ton prénom et ton nom.';return}
+    if(!cl){$('#me').textContent='Choisis ta classe.';return}
+    S.me={p:pr,n:nm,cl:cl};save();mustChoose=false;$('#dlg').classList.remove('on');drawAll();if(then)then()};
   $('#mg').onclick=go;$('#mn').addEventListener('keydown',e=>{if(e.key==='Enter')go()});$('#mp').addEventListener('keydown',e=>{if(e.key==='Enter')$('#mn').focus()});$('#mp').focus()}
 function useHome(){P.cur='maison';savP();S=stOf('maison');S.name='Maison';const fresh=!S.welcomed;save();mustChoose=false;
-  if(!S.me){$('#ov').classList.remove('on');document.body.style.overflow='';drawAll();askMe(()=>useHome());return}
+  if(!S.me||!S.me.cl){$('#ov').classList.remove('on');document.body.style.overflow='';drawAll();askMe(()=>useHome());return}
   $('#dlg').classList.remove('on');$('#ov').classList.remove('on');document.body.style.overflow='';drawAll();
   if(fresh){S.welcomed=true;save()}
   if(fresh)dlg(`<h2>Bienvenue au manoir, ${esc(S.me.p)} !</h2><p>Visite les salles : chaque salle réussie te donne un <b>indice</b> et des <b>XP</b>.<br>Avec les six indices, tu pourras découvrir <b>le lieu, l'arme et le coupable</b>.<br>Le <b>hall</b> est toujours ouvert pour gagner des badges.</p><p class="lead">🏠 À la maison, chaque partie réussie te donne <b>ton code personnel</b>.<br>Note-le : en classe, tu l'entreras sur la tablette pour valider la partie.</p><div class="row-b"><button class="btn" data-x>C'est parti !</button></div>`)}
@@ -2225,18 +2231,18 @@ function chooser(){if(MAISON()){useHome();return}mustChoose=true;P.cur=null;savP
   <h3 style="color:var(--red);margin:16px 0 6px">Nouvelle équipe</h3>
   <div class="mem"><p><b>Élève 1</b></p><label for="p1">Prénom</label><input type="text" id="p1" maxlength="25" autocomplete="off"><label for="n1">Nom</label><input type="text" id="n1" maxlength="25" autocomplete="off"></div>
   <div class="mem"><p><b>Élève 2</b> <span class="hint">(facultatif)</span></p><label for="p2">Prénom</label><input type="text" id="p2" maxlength="25" autocomplete="off"><label for="n2">Nom</label><input type="text" id="n2" maxlength="25" autocomplete="off"></div>
-  <label for="cl"><b>Classe</b></label><input type="text" id="cl" maxlength="10" autocomplete="off" list="cls" placeholder="ex. 5e2"><datalist id="cls">${cls.filter(c=>c!=='Sans classe').map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label for="cl"><b>Classe</b></label>${clsSel('cl','')}
   <label for="tpc"><b>Code secret de l'équipe</b> (4 chiffres, à bien retenir !)</label><input type="text" id="tpc" maxlength="4" inputmode="numeric" autocomplete="off" class="pin">
   <div class="row-b"><button class="btn" id="go">Créer l'équipe et commencer</button></div><p class="hint" id="ge"></p><p style="text-align:right;margin:0"><button class="tbtn" id="tch" style="color:var(--soft);border-color:#c9a97c">Mode enseignant</button></p>`);
   $('#tch').onclick=()=>$('#profBtn').onclick();
   $('#dlgIn').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>askCode(b.dataset.t));
   $('#chm').onclick=modeDialog;
   const go=()=>{const g=id=>$('#'+id).value.trim().replace(/\s+/g,' ').slice(0,25);const mem=[{p:g('p1'),n:g('n1')},{p:g('p2'),n:g('n2')}];
-    const c=$('#cl').value.trim().slice(0,10),pc=$("#tpc").value.trim();
+    const c=$('#cl').value,pc=$("#tpc").value.trim();
     if(!mem[0].p||!mem[0].n){$('#ge').textContent='Écris le prénom et le nom de l\'élève 1.';return}
     if(!!mem[1].p!==!!mem[1].n){$('#ge').textContent='Élève 2 : écris son prénom et son nom (ou laisse les deux cases vides).';return}
     if(!mem[1].p)mem.pop();const n=mem.map(fullName).join(' et ');
-    if(!c){$('#ge').textContent='Écris votre classe.';return}
+    if(!c){$('#ge').textContent='Choisis votre classe dans la liste.';return}
     if(!/^\d{4}$/.test(pc)){$('#ge').textContent='Choisis un code de 4 chiffres.';return}
     if(P.list.some(x=>x.name.toLowerCase()===n.toLowerCase()&&x.classe.toLowerCase()===c.toLowerCase())){$('#ge').textContent='Cette équipe existe déjà : clique sur son nom plus haut.';return}
     const id='p'+Date.now();P.list.push({id,name:n,classe:c,code:pc,mem});savP();ls.set(KEY+':'+id,JSON.stringify(blank()));useTeam(id);
