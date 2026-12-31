@@ -48,6 +48,9 @@ input,select,textarea{font-size:16px}button{-webkit-tap-highlight-color:transpar
 }
 .stage.flashok{animation:flok .5s}@keyframes flok{0%{box-shadow:0 0 0 0 #3d7a37aa;background:#e3f2dc}100%{box-shadow:0 0 0 14px #3d7a3700;background:transparent}}
 .dh{caret-color:#8a2f22}
+summary{min-height:40px;padding:8px 0;cursor:pointer}
+input.pin{min-height:44px}
+.mode.big{margin-bottom:8px}
 .potset .ni[data-k=a0]{width:7ch!important}.potset .ni[data-k=a1]{width:5ch!important}.potset .ni{font-size:22px!important;height:44px}
 .potset{display:inline-flex;align-items:flex-start;gap:0;margin:6px 0 4px;font-size:22px}.potset .pbar{border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:0 10px 18px 10px;margin-left:10px}
 .carnet .accuse{grid-column:1/-1}.accuse h2{display:flex;align-items:center;gap:10px}
@@ -1406,7 +1409,8 @@ function partDone(r,p,byCode){const st=RS(r.id);if(S.prog&&S.prog[r.id+'|'+p]){d
     if(cd)dlg(`<h2>✅ Partie validée : ${pl}</h2><p class="codeb" style="font-size:1.1em;line-height:1.7">${cd.slice(4)}</p>${nx?`<p>Ensuite, passe à l'onglet <b>${nx[1]}</b>.</p>`:''}<div class="row-b"><button class="btn" data-x>J'ai noté le${cd.split('class="cd"').length>2?'s':''} code${cd.split('class="cd"').length>2?'s':''}</button></div>`);
     else if(nx){const d=document.createElement('div');d.className='help';d.style.marginTop='12px';d.innerHTML=`Partie validée !<br>Passe à l'onglet <b>${nx[1]}</b>.`;if($('#pc'))$('#pc').appendChild(d)}}}
 function clueDialog(r,cd){dlg(`<h2>Indice n°${r.n} découvert !</h2>${cd?'<p class="codeb">Partie validée.'+cd+'</p>':''}<p class="lead">${r.name} a livré son secret :</p><div class="clue"><b class="k">${r.n}</b><div>${r.clue.t}</div></div><p>+100 XP · L'indice est noté dans ton carnet d'enquête.${allDone()?' Tu as tous les indices : l\'énigme finale t\'attend !':(()=>{const o=ROOMS.filter(x=>NEEDS[x.id].includes(r.id)&&NEEDS[x.id].every(id=>RS(id).done));return o.length?' Nouvelle salle ouverte : <b>'+o.map(x=>x.name).join(', ')+'</b>.':''})()}</p><div class="row-b"><button class="btn" data-x>Super !</button></div>`)}
-function dlg(h){$('#dlgIn').style.maxWidth='';$('#dlgIn').innerHTML=h;$('#dlg').classList.add('on');$('#dlgIn').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>$('#dlg').classList.remove('on'))}
+let DLGT=0;
+function dlg(h){$('#dlgIn').style.maxWidth='';$('#dlgIn').innerHTML=h;$('#dlg').classList.add('on');const di=$('#dlgIn');di.style.pointerEvents='none';clearTimeout(DLGT);DLGT=setTimeout(()=>{di.style.pointerEvents=''},450);$('#dlgIn').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>$('#dlg').classList.remove('on'))}
 
 /* ================= CONTENUS ================= */
 const PARTS={};
@@ -1759,8 +1763,8 @@ const KTHEMES=[
  {id:'vocab',l:'Vocabulaire',key:'salon-vocab',intro:DEF,types:[
   ['reste','Lire le reste',()=>{const [D,pl]=posedQ();return chS(`Voici une division posée.${pl}Quel est le <b>reste</b> ?`,String(D.r),[String(D.q),String(D.b),String(D.st[0].r)],`Le reste est le dernier nombre obtenu en bas : ${D.r}, et ${D.r} &lt; ${D.b}.`)}],
   ['lire','Lire quotient et reste',()=>{const [D,pl]=posedQ();return form(`Voici une division posée.${pl}Complète :`,`quotient : {0} &nbsp; reste : {1}`,[D.q,D.r],`Le quotient s'écrit sous le diviseur : ${D.q}. Le reste est en bas : ${D.r}.`)}],
-  ['mots','Nommer les termes',()=>{const [a,b]=genDiv(1000,9999,12,48,true),q=Math.floor(a/b),r=a%b;const both=r<q;return form(`L'égalité ${F(a)} = ${b} × ${q} + ${r} traduit une division euclidienne. Complète :`,`<div class="ln">${F(a)} est le {0}</div><div class="ln">${b} est le {1}</div><div class="ln">${q} est le {2}</div><div class="ln">${r} est le {3}</div>`,[0,1,2,3].map(i=>({o:WORDS,a:i})),'Dividende = diviseur × quotient + reste.'+(both?`<br>Ici, le reste ${r} est plus petit que ${b} et que ${q} :<br>on peut lire :<br>soit la division de ${F(a)} par ${b} et donc ${q} est le quotient<br>soit la division de ${F(a)} par ${q} et donc ${b} est le quotient.`:`<br>Le reste ${r} doit être plus petit que le diviseur : le diviseur est donc ${b}.`),
-     v=>{const sw=both&&v[1]===2&&v[2]===1;return[v[0]===0,sw||v[1]===1,sw||v[2]===2,v[3]===3]})}],
+  ['mots','Nommer les termes',()=>{const [a,b]=genDiv(1000,9999,12,48,true),q=Math.floor(a/b),r=a%b;const both=r<q,perm=shuf([0,1,2,3]),vals=[F(a),b,q,r];return form(`L'égalité ${F(a)} = ${b} × ${q} + ${r} traduit une division euclidienne. Complète :`,perm.map((t,k)=>`<div class="ln">${vals[t]} est le {${k}}</div>`).join(''),perm.map(t=>({o:WORDS,a:t})),'Dividende = diviseur × quotient + reste.'+(both?`<br>Ici, le reste ${r} est plus petit que ${b} et que ${q} :<br>on peut lire :<br>soit la division de ${F(a)} par ${b} et donc ${q} est le quotient<br>soit la division de ${F(a)} par ${q} et donc ${b} est le quotient.`:`<br>Le reste ${r} doit être plus petit que le diviseur : le diviseur est donc ${b}.`),
+     v0=>{const v=[];perm.forEach((t,k)=>v[t]=v0[k]);const sw=both&&v[1]===2&&v[2]===1;const ok=[v[0]===0,sw||v[1]===1,sw||v[2]===2,v[3]===3];return perm.map(t=>ok[t])})}],
   ['regle','Connaître la règle',()=>{const [a,b]=genDiv(1000,9999,12,48,true);return pick([
     chS(`Dans la division euclidienne de ${F(a)} par ${b}, le nombre ${F(a)} est…`,'le dividende',['le diviseur','le quotient','le reste'],'On divise le <b>dividende</b> par le <b>diviseur</b>.'),
     chS(`Dans la division euclidienne de ${F(a)} par ${b}, le nombre ${b} est…`,'le diviseur',['le dividende','le quotient','le reste'],'On divise le <b>dividende</b> par le <b>diviseur</b>.'),
@@ -1791,23 +1795,34 @@ const KTHEMES=[
 const badgeCount=()=>KTHEMES.reduce((s,t)=>s+t.types.filter(x=>((S.mast[t.key]||{})[x[0]]||0)>=3).length,0);
 const badgeTotal=()=>KTHEMES.reduce((s,t)=>s+t.types.length,0);
 function badgeToast(l){const d=document.createElement('div');d.className='toast';d.innerHTML=MEDAL+`<span>Badge obtenu !<br><b>${l}</b></span>`;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
-function autoQ(){const T=pick(KTHEMES.filter(t=>t.id!=='vocab'||Math.random()<.5));return pick(T.types)[2]()}
+// automatismes ouverts seulement quand la pièce du manoir correspondante est terminée
+const KREQ={vocab:['salon'],egal:['salon'],div:['salon'],mult:['salle'],crit:{k2:['jardin'],k5:['jardin'],k10:['jardin'],k3:['bureau'],k9:['bureau']}};
+const kReq=(t,id)=>{const q=KREQ[t.id];return Array.isArray(q)?q:((q||{})[id]||[])};
+const kOpen=(t,id)=>ALLOPEN()||kReq(t,id).every(r=>RS(r).done);
+const kTypes=t=>t.types.filter(x=>kOpen(t,x[0]));
+const kRoomName=id=>((ROOMS.find(r=>r.id===id)||{}).name||id).replace(/^L[ae] |^L'/,m=>m.toLowerCase());
+const kLockTxt=(t,id)=>'termine d\'abord '+[...new Set(kReq(t,id))].map(kRoomName).join(' et ');
+function autoQ(){const L=KTHEMES.map(t=>[t,kTypes(t)]).filter(([t,ty])=>ty.length&&(t.id!=='vocab'||Math.random()<.5));const [T,ty]=pick(L.length?L:KTHEMES.map(t=>[t,kTypes(t)]).filter(x=>x[1].length));return pick(ty)[2]()}
 function kiosk(tab){
   tab=tab||'badges';CTX={room:'kiosque',part:tab,pl:tab==='flash'?'Série flash':((KTHEMES.find(t=>t.id===tab)||{}).l||tab),type:'',tl:''};
-  $('#tabs').innerHTML=[['badges','Mes badges'],...KTHEMES.map(t=>[t.id,t.l]),['flash','Série flash']].map(([k,l])=>`<button data-k="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+  const anyOpen=KTHEMES.some(t=>kTypes(t).length);
+  $('#tabs').innerHTML=[['badges','Mes badges'],...KTHEMES.map(t=>[t.id,(kTypes(t).length?'':'🔒 ')+t.l]),['flash',(anyOpen?'':'🔒 ')+'Série flash']].map(([k,l])=>`<button data-k="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)kiosk(b.dataset.k)};
   const body=$('#rbody');
   if(tab==='badges'){
-    body.innerHTML=`<p class="lead">Pour gagner un <b>badge</b>, réussis <b>3 fois</b> le même type de question. Tu as <b>${badgeCount()} badge${badgeCount()>1?'s':''} sur ${badgeTotal()}</b>.</p>${KTHEMES.map(t=>`<h3 class="sh">${t.l}</h3><div class="bgrid">${t.types.map(([id,l])=>{const c=(S.mast[t.key]||{})[id]||0;return `<button class="bdg ${c>=3?'got':''}" data-k="${t.id}">${MEDAL}<span>${l}<small>${Math.min(c,3)} / 3</small></span></button>`}).join('')}</div>`).join('')}`;
+    body.innerHTML=`<p class="lead">Pour gagner un <b>badge</b>, réussis <b>3 fois</b> le même type de question. Tu as <b>${badgeCount()} badge${badgeCount()>1?'s':''} sur ${badgeTotal()}</b>.</p>${KTHEMES.map(t=>`<h3 class="sh">${t.l}</h3><div class="bgrid">${t.types.map(([id,l])=>{const c=(S.mast[t.key]||{})[id]||0,op=kOpen(t,id);return `<button class="bdg ${c>=3?'got':''}" data-k="${t.id}" style="${op?'':'opacity:.55'}">${MEDAL}<span>${op?'':'🔒 '}${l}<small>${op?Math.min(c,3)+' / 3':kLockTxt(t,id)}</small></span></button>`}).join('')}</div>`).join('')}`;
     if(P.cur==='maison'){body.insertAdjacentHTML('afterbegin',hallHome());bindHall()}
     body.querySelectorAll('.bdg').forEach(b=>b.onclick=()=>kiosk(b.dataset.k));return}
+  if(tab==='flash'&&!anyOpen){body.innerHTML=`<div class="help" style="font-size:1.05em">🔒 La série flash s'ouvre quand tu as terminé <b>le salon</b> ou <b>la véranda</b>.</div>`;return}
   if(tab==='flash'){
     body.innerHTML=`<p class="lead">Une série de <b>10 questions flash</b> mélangées. +5 XP par bonne réponse, +25 XP pour un 10/10. Meilleur score : <b>${S.kiosk||0}/10</b>.</p><button class="btn" id="go2">Lancer une série</button><div id="ks" style="margin-top:16px"></div>`;
     body.querySelector('#go2').onclick=()=>{const t0=Date.now();body.querySelector('#go2').remove();
       series($('#ks'),{pass:0,xp:5,gen:()=>[...Array(10)].map(()=>autoQ()),onPass:sc=>{const s=Math.round((Date.now()-t0)/1000);if(sc>(S.kiosk||0)){S.kiosk=sc;save()}if(sc===10)addXP(25);$('#ks .sum p').innerHTML=`Série terminée en ${Math.floor(s/60)} min ${s%60} s.${sc===10?' Série parfaite : +25 XP bonus !':''}`}})};return}
-  const T=KTHEMES.find(t=>t.id===tab);
-  body.innerHTML=`${T.intro||''}<div id="ms"></div>`;
-  mastery(body.querySelector('#ms'),{key:T.key,types:T.types,badge:true})}
+  const T=KTHEMES.find(t=>t.id===tab),ty=kTypes(T);
+  if(!ty.length){body.innerHTML=`<div class="help" style="font-size:1.05em">🔒 <b>${T.l}</b> : ce thème s'ouvre quand tu as terminé <b>${[...new Set(T.types.flatMap(x=>kReq(T,x[0])))].map(kRoomName).join(' et ')}</b> dans le manoir.</div>`;return}
+  const lk=T.types.filter(x=>!kOpen(T,x[0]));
+  body.innerHTML=`${T.intro||''}${lk.length?`<p class="hint">🔒 ${lk.map(x=>x[1]).join(', ')} : ${kLockTxt(T,lk[0][0])}.</p>`:''}<div id="ms"></div>`;
+  mastery(body.querySelector('#ms'),{key:T.key,types:ty,badge:true})}
 
 /* =====================================================================
    LE LABORATOIRE (facultatif) : les nombres premiers
@@ -2002,7 +2017,11 @@ let CTX={room:'',part:'',pl:'',type:'',tl:''};
 function track(ok){if(!P.cur)return;const st=S.stats||(S.stats={t:0,k:{}});st.k=st.k||{};
   const key=[CTX.room,CTX.part,CTX.type].join('|');const e=st.k[key]||(st.k[key]={a:0,o:0,r:CTX.room,p:CTX.pl,y:CTX.tl});
   e.a++;if(ok)e.o++;st.last=Date.now();save()}
-setInterval(()=>{if(P.cur&&document.visibilityState==='visible'){S.stats=S.stats||{t:0,k:{}};S.stats.t=(S.stats.t||0)+30;
+// temps d'activité : compté seulement si l'élève a touché l'écran ou le clavier dans les 2 dernières minutes
+let LASTACT=Date.now();['pointerdown','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{LASTACT=Date.now()},{passive:true,capture:true}));
+let LIVE_TT=-1;
+setInterval(()=>{if(!P.cur||PROF||Date.now()-LASTACT>120000)return;const tt=(S.stats||{}).t||0;if(LIVE_TT<0){LIVE_TT=tt;return}if(tt-LIVE_TT>=120){LIVE_TT=tt;liveSend('','','temps')}},300000);
+setInterval(()=>{if(P.cur&&document.visibilityState==='visible'&&Date.now()-LASTACT<120000){S.stats=S.stats||{t:0,k:{}};S.stats.t=(S.stats.t||0)+30;
   if(CTX.room&&$('#ov').classList.contains('on')){const pt=S.stats.pt||(S.stats.pt={}),kk=CTX.room+'|'+CTX.part;pt[kk]=(pt[kk]||0)+30;const pl=S.stats.pl||(S.stats.pl={});pl[kk]=CTX.pl}save()}},30000);
 const roomName=id=>id==='kiosque'?'Le hall (automatismes)':id==='final'?'L\'énigme finale':id==='labo'?'Le laboratoire':id==='archives'?'Les archives':(ROOMS.find(r=>r.id===id)||{name:id}).name;
 const ROOM_ORDER=['kiosque',...ROOMS.map(r=>r.id),'labo','archives','final'];
@@ -2110,7 +2129,7 @@ const stuCode=(room,part,key)=>enc(hsh('stu|'+room+'|'+part+'|'+key+'|'+SECRET),
 const profCode=(room,part)=>homeCode(room,part);
 const fullName=m=>(m.p+' '+m.n).trim();
 // parties que l'on peut faire à la maison (les autres se font en classe)
-const HOME_OK={salon:['trous','cours'],biblio:['calc'],jardin:['restit','fleche'],bureau:['tous'],cuisine:['entr']};
+const HOME_OK={salon:['trous','cours','poser'],biblio:['calc'],jardin:['restit','fleche'],bureau:['tous'],cuisine:['entr']};
 const homeOK=(room,part)=>(HOME_OK[room]||[]).includes(part)||!!S.allOpen||!!(S.homeAllow&&S.homeAllow[room+'|'+part]);
 // code donné en classe pour débloquer la partie à la maison (différent pour chaque élève)
 const clsCode=(room,part,key)=>enc(hsh('cls|'+room+'|'+part+'|'+key+'|'+SECRET),6);
@@ -2204,11 +2223,11 @@ let mustChoose=false;
 function useTeam(id){P.cur=id;savP();S=stOf(id);const pr=P.list.find(x=>x.id===id);S.name=pr?pr.name:'';save();mustChoose=false;
   $('#dlg').classList.remove('on');$('#ov').classList.remove('on');document.body.style.overflow='';drawAll()}
 function modeDialog(){mustChoose=true;P.cur=null;savP();
-  dlg(`<h2>Bienvenue au manoir !</h2><p class="lead">Où travailles-tu aujourd'hui ?</p><div class="mode big"><button data-mode="classe">🏫 Travail en classe</button><button data-mode="maison">🏠 Travail à la maison</button></div><p style="text-align:right;margin:10px 0 0"><button class="tbtn" id="tch2" style="color:var(--soft);border-color:#c9a97c">Mode enseignant</button></p>`);
+  dlg(`<h2>Bienvenue au manoir !</h2><p class="lead">Où travailles-tu aujourd'hui ?</p><div class="mode big"><button data-mode="classe">🏫 Travail en classe</button><button data-mode="maison">🏠 Travail à la maison</button></div><div style="margin-top:90px;border-top:1px dashed #c9a97c;padding-top:10px;text-align:right"><button class="tbtn" id="tch2" style="color:var(--soft);border-color:#c9a97c;font-size:13px;min-height:36px">Réservé au professeur</button></div>`);
   $('#dlgIn').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.mode=b.dataset.mode;savP();chooser()});
   $('#tch2').onclick=()=>$('#profBtn').onclick()}
 const CLASSES=['5 AZUR','5 CORAIL','5 INDIGO','5 IVOIRE'];
-const clsSel=(id,v)=>`<select id="${id}" style="font-size:18px;padding:8px;border-radius:10px;border:2px solid #b99a72;background:#fffaf0;color:var(--ink);min-height:44px;width:100%;max-width:320px"><option value="">— Choisis ta classe —</option>${CLASSES.map(c=>`<option ${c===v?'selected':''}>${c}</option>`).join('')}</select>`;
+const clsSel=(id,v)=>`<select id="${id}" style="display:block;margin:4px 0 12px;font-size:18px;padding:8px;border-radius:10px;border:2px solid #b99a72;background:#fffaf0;color:var(--ink);min-height:44px;width:100%;max-width:320px"><option value="">— Choisis ta classe —</option>${CLASSES.map(c=>`<option ${c===v?'selected':''}>${c}</option>`).join('')}</select>`;
 function askMe(then){mustChoose=true;const m=S.me||{p:'',n:''};
   dlg(`<h2>🏠 Qui travaille à la maison ?</h2><p class="lead">Écris ton prénom et ton nom.<br>Ils servent à fabriquer <b>tes codes personnels</b>.<br>Écris-les <b>exactement comme sur la tablette de la classe</b>.</p>
   <label for="mp"><b>Prénom</b></label><input type="text" id="mp" maxlength="25" autocomplete="off" value="${esc(m.p)}">
@@ -2232,8 +2251,8 @@ function chooser(){if(MAISON()){useHome();return}mustChoose=true;P.cur=null;savP
   <div class="mem"><p><b>Élève 1</b></p><label for="p1">Prénom</label><input type="text" id="p1" maxlength="25" autocomplete="off"><label for="n1">Nom</label><input type="text" id="n1" maxlength="25" autocomplete="off"></div>
   <div class="mem"><p><b>Élève 2</b> <span class="hint">(facultatif)</span></p><label for="p2">Prénom</label><input type="text" id="p2" maxlength="25" autocomplete="off"><label for="n2">Nom</label><input type="text" id="n2" maxlength="25" autocomplete="off"></div>
   <label for="cl"><b>Classe</b></label>${clsSel('cl','')}
-  <label for="tpc"><b>Code secret de l'équipe</b> (4 chiffres, à bien retenir !)</label><input type="text" id="tpc" maxlength="4" inputmode="numeric" autocomplete="off" class="pin">
-  <div class="row-b"><button class="btn" id="go">Créer l'équipe et commencer</button></div><p class="hint" id="ge"></p><p style="text-align:right;margin:0"><button class="tbtn" id="tch" style="color:var(--soft);border-color:#c9a97c">Mode enseignant</button></p>`);
+  <label for="tpc" style="display:block"><b>Créer un code secret pour l'équipe</b><br>(4 chiffres, à bien retenir !)</label><input type="text" id="tpc" maxlength="4" inputmode="numeric" autocomplete="off" class="pin">
+  <div class="row-b"><button class="btn" id="go">Créer l'équipe et commencer</button></div><p class="hint" id="ge"></p><div style="margin-top:60px;border-top:1px dashed #c9a97c;padding-top:10px;text-align:right"><button class="tbtn" id="tch" style="color:var(--soft);border-color:#c9a97c;font-size:13px;min-height:36px">Réservé au professeur</button></div>`);
   $('#tch').onclick=()=>$('#profBtn').onclick();
   $('#dlgIn').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>askCode(b.dataset.t));
   $('#chm').onclick=modeDialog;
