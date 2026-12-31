@@ -1364,7 +1364,8 @@ function liveFlush(){const u=liveURL();if(!u||!LQ.length||LBUSY)return;const bat
 function liveSend(piece,partie,type){if(!liveURL()||PROF)return;const w=liveWho();if(!w)return;
   const ex={};if(partie){const c=S.me&&P.cur==='maison'?homeCnt(piece,partie):partCounts(piece,partie);ex.g=c.g;ex.e=c.e;ex.tm=((S.stats||{}).pt||{})[piece+'|'+partie]||0;
     const b=(S.byCode||{})[piece+'|'+partie];ex.code=type==='code'?(b&&b.prof?'Enseignant':'Élève'):'';if(type==='code'&&b&&b.rates)ex.rates=b.rates.map(x=>({n:x.n,g:x.g,e:x.e,prof:!!x.prof}))}
-  try{ex.xp=S.xp;ex.salles=roomsDone(S);ex.badges=badgesOf(S);ex.solved=!!S.solved}catch(e){}
+  try{ex.xp=S.xp;ex.salles=roomsDone(S);ex.badges=badgesOf(S);ex.btot=badgeTotal();ex.solved=!!S.solved;const T=sumStats(S);ex.ta=T.a;ex.to=T.o;ex.tt=(S.stats||{}).t||0;
+    ex.af=MATHS.filter(m=>S.arch&&S.arch[m.id]&&S.arch[m.id].found).length;ex.ap=MATHS.filter(m=>S.arch&&S.arch[m.id]&&S.arch[m.id].placed).length}catch(e){}
   LQ.push(Object.assign({t:Date.now()},w,{piece,partie,type},ex));saveLQ();liveFlush()}
 setInterval(liveFlush,60000);
 function liveBoard(){const u=liveURL();let timer=null,filt='';
